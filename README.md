@@ -1,7 +1,8 @@
 # RAG Local PYTHON
 
 Aplicação local de **RAG (Retrieval-Augmented Generation)** para pesquisar documentos e conversar com um modelo de linguagem executado pelo [Ollama](https://ollama.com/).
-A interface é apresentada por um chatbot chamado "Lampião".
+A interface é apresentada por um chatbot chamado "Lampião" <img width="439" height="390" alt="Chatbot Lampiao" src="https://github.com/user-attachments/assets/077bae19-6ba0-4b0d-af26-ee597d929e70" />
+
 Todas as respostas estão em português; as respostas incluem citações das fontes consultadas.
 
 > Depois de instalar as dependências e descarregar um modelo, a aplicação comunica por omissão com o Ollama local. Não utiliza APIs externas de IA.
