@@ -130,3 +130,5 @@ python app.py
 
 - Todos os livros estão na internet de forma gratuita para aprendizagem em PYTHON
 - O logótipo Python é uma marca registada da Python Software Foundation e é usado para identificar a aplicação como um projeto Python. Consulta as [orientações oficiais sobre o logótipo](https://www.python.org/community/logos/).
+
+## Exercicio - RAG de Ambiente Local desenvolvido por Luis Serápio em contexto de aula "Programar com Inteligênçia Artificial"
