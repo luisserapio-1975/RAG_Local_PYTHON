@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Local PYTHON · Ollama</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='python-logo.svg') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Backdrop para mobile -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Barra lateral -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <img src="{{ url_for('static', filename='python-logo.svg') }}" alt="" />
+          </div>
+          <div>
+            <h1>RAG Local PYTHON</h1>
+            <span class="brand-sub">Python · Ollama · pasta docs/</span>
+          </div>
+        </div>
+        <button id="btn-close-sidebar" class="icon-btn mobile-only" title="Fechar painel" aria-label="Fechar painel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Estado Ollama & Modelo -->
+        <section class="panel-section">
+          <div class="section-head">
+            <span class="section-label">Modelo Ollama</span>
+            <button id="btn-refresh-models" class="icon-btn small" title="Atualizar modelos instalados" aria-label="Atualizar modelos">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div id="ollama-status-pill" class="status-pill status-loading">
+            <span class="status-dot"></span>
+            <span id="ollama-status-text">A ligar ao Ollama...</span>
+          </div>
+
+          <select id="model-select" class="select-input" aria-label="Selecionar modelo Ollama">
+            <option value="">A carregar modelos...</option>
+          </select>
+          <div id="model-meta" class="helper-text"></div>
+        </section>
+
+        <!-- Parâmetros RAG -->
+        <section class="panel-section">
+          <div class="section-head">
+            <span class="section-label">Parâmetros RAG</span>
+          </div>
+
+          <label class="slider-row" for="topk-range">
+            <span class="slider-title">
+              Fragmentos (Top-K)
+              <strong id="topk-value">5</strong>
+            </span>
+            <input id="topk-range" type="range" min="2" max="12" step="1" value="5" />
+          </label>
+
+          <label class="slider-row" for="temp-range">
+            <span class="slider-title">
+              Temperatura
+              <strong id="temp-value">0.2</strong>
+            </span>
+            <input id="temp-range" type="range" min="0" max="1" step="0.05" value="0.2" />
+          </label>
+        </section>
+
+        <!-- Documentos em docs/ -->
+        <section class="panel-section">
+          <div class="section-head">
+            <span class="section-label">Documentos em <code>docs/</code></span>
+            <span id="docs-counter" class="badge">0</span>
+          </div>
+
+          <div id="index-summary" class="helper-text">A indexar documentos...</div>
+
+          <div class="doc-toolbar">
+            <button id="btn-select-all" class="link-btn" type="button">Todos</button>
+            <span class="dot-sep">·</span>
+            <button id="btn-select-none" class="link-btn" type="button">Nenhum</button>
+            <span class="spacer"></span>
+            <button id="btn-reindex" class="btn-secondary xs" type="button" title="Ler novamente a pasta docs/">
+              Reindexar
+            </button>
+          </div>
+
+          <div id="docs-list" class="docs-list"></div>
+
+          <div class="upload-row">
+            <input id="file-upload" type="file" accept=".pdf,.txt,.md,.csv,.json,.docx" hidden />
+            <button id="btn-upload" class="btn-secondary full" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Adicionar ficheiro a docs/
+            </button>
+          </div>
+        </section>
+
+        <!-- Exportação & Sessão -->
+        <section class="panel-section">
+          <div class="section-head">
+            <span class="section-label">Exportação (.txt)</span>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="export-include-sources" type="checkbox" checked />
+            <span>Incluir fontes consultadas no TXT</span>
+          </label>
+
+          <div class="stack-buttons">
+            <button id="btn-export-all" class="btn-secondary full" type="button" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Exportar conversa (.txt)
+            </button>
+            <button id="btn-clear-chat" class="btn-ghost full" type="button" disabled>
+              Limpar conversa
+            </button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Área principal -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-open-sidebar" class="icon-btn mobile-only" title="Abrir painel" aria-label="Abrir painel">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-meta">
+            <span id="active-model-badge" class="pill pill-accent">Modelo IA : Sem modelo</span>
+            <span id="active-docs-badge" class="pill">0 docs ativos</span>
+            <span id="active-chunks-badge" class="pill">0 chunks carregadas</span>
+            <span id="active-source-badge" class="pill pill-source" title="Fonte mais relevante: —">Fonte mais relevante: —</span>
+            <span id="search-status" class="search-status" role="status" aria-live="polite" hidden>
+              <span class="search-status-spinner" aria-hidden="true"></span>
+              <span>Pensando: a procurar nas chunks...</span>
+            </span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-export-last" class="btn-secondary sm" type="button" disabled title="Exportar a última resposta em ficheiro TXT">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <polyline points="9 15 12 18 15 15"></polyline>
+            </svg>
+            <span>Exportar última (.txt)</span>
+          </button>
+          <button id="btn-theme" class="icon-btn" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+            <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg id="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="chat-scroll" class="chat-scroll">
+        <div id="chat-container" class="chat-container">
+          <!-- Ecrã inicial -->
+          <div id="welcome-screen" class="welcome-screen">
+            <div class="welcome-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                <path d="M11 8v6"></path>
+                <path d="M8 11h6"></path>
+              </svg>
+            </div>
+            <h2>Pergunta aos teus documentos em <code>docs/</code></h2>
+            <p>
+              Pesquisa híbrida local (BM25 + TF-IDF) sobre os ficheiros da pasta <strong>docs/</strong>,
+              com respostas geradas localmente pelo <strong>Ollama</strong>, citação de fontes e exportação em <strong>.txt</strong>.
+            </p>
+            <div class="suggestions-grid">
+              <button class="suggestion-card" type="button" data-q="Qual é a diferença entre listas e tuplas em Python?">
+                <strong>Listas vs. Tuplas</strong>
+                <span>Qual é a diferença entre listas e tuplas em Python?</span>
+              </button>
+              <button class="suggestion-card" type="button" data-q="Como funciona o tratamento de exceções com try e except em Python?">
+                <strong>Tratamento de exceções</strong>
+                <span>Como funciona o tratamento de exceções com try e except em Python?</span>
+              </button>
+              <button class="suggestion-card" type="button" data-q="Como são criados modelos e views no Django?">
+                <strong>Desenvolvimento Django</strong>
+                <span>Como são criados modelos e views no Django?</span>
+              </button>
+              <button class="suggestion-card" type="button" data-q="Como ler e escrever ficheiros de texto em Python?">
+                <strong>Leitura de ficheiros</strong>
+                <span>Como ler e escrever ficheiros de texto em Python?</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista dinâmica de perguntas/respostas -->
+          <div id="messages-list" class="messages-list"></div>
+        </div>
+      </section>
+
+      <!-- Compositor -->
+      <footer class="composer-wrap">
+        <div class="composer-greeting">
+          <img
+            class="composer-avatar"
+            src="{{ url_for('static', filename='Chatbot Lampiao.gif') }}"
+            alt="Lampião, o chatbot"
+          />
+          <div>
+            <strong>Olá, seja bem-vindo! Eu sou o Lampião e fui preparado para te ajudar com base nos livros de PYTHON que estudei.</strong>
+            <span>Em que posso ajudar?</span>
+          </div>
+        </div>
+        <form id="ask-form" class="composer">
+          <textarea
+            id="question-input"
+            rows="1"
+            placeholder="Procure aqui neste espaço"
+            aria-label="Pergunta"
+          ></textarea>
+          <div class="composer-actions">
+            <button id="btn-stop" class="btn-danger sm" type="button" hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+              Parar
+            </button>
+            <button id="btn-send" class="btn-primary sm" type="submit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+              <span>Perguntar</span>
+            </button>
+          </div>
+        </form>
+        <div class="composer-note">
+          As respostas são baseadas exclusivamente nos documentos linguagem PYTHON locais selecionados em <code>docs/</code>. <strong class="autor-destaque">Desenvolvido por Luis Serápio</strong>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast de notificações -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
